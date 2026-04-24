@@ -1,0 +1,113 @@
+name: CI/CD Baseline
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  quality-security-gates:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint and tests
+        run: npm run ci:lint-test
+
+      - name: Static analysis
+        run: npm run ci:static-analysis
+
+      - name: Dependency vulnerability scan
+        run: npm run ci:dependency-scan
+
+  build-sign-verify:
+    runs-on: ubuntu-latest
+    needs: [quality-security-gates]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build artifact bundle
+        run: npm run ci:build-artifact
+
+      - name: Sign artifact digest
+        run: npm run ci:sign-artifact
+
+      - name: Verify signature before deploy
+        run: npm run ci:verify-artifact
+
+      - name: Upload CI evidence artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: signed-artifacts
+          path: |
+            .ci/artifacts
+            .ci/keys/artifact-signing-public.pem
+
+  canary-staging:
+    runs-on: ubuntu-latest
+    needs: [build-sign-verify]
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build/sign/verify release candidate
+        run: |
+          npm run ci:build-artifact
+          npm run ci:sign-artifact
+          npm run ci:verify-artifact
+
+      - name: Deploy canary to staging
+        run: npm run ci:deploy-canary
+
+      - name: Evaluate canary
+        run: npm run ci:evaluate-canary
+
+      - name: Promote canary
+        if: success()
+        run: npm run ci:promote-canary
+
+      - name: Rollback on canary failure
+        if: failure()
+        run: npm run ci:rollback-staging
+
+      - name: Upload canary evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: canary-rollback-evidence
+          path: |
+            .ci/artifacts
+            .ci/deploy

@@ -1,0 +1,26 @@
+{
+  "name": "asialink-remittance-backend",
+  "version": "0.1.0",
+  "description": "AsiaLink remittance orchestration backend baseline workspace",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "build": "node scripts/build-check.mjs",
+    "test": "node --test",
+    "ci:lint-test": "npm run test && npm run build",
+    "ci:static-analysis": "node scripts/static-analysis.mjs",
+    "ci:dependency-scan": "node scripts/dependency-scan.mjs",
+    "ci:build-artifact": "node scripts/build-artifact.mjs",
+    "ci:sign-artifact": "node scripts/sign-artifact.mjs",
+    "ci:verify-artifact": "node scripts/verify-artifact.mjs",
+    "ci:deploy-canary": "node scripts/deploy-canary.mjs",
+    "ci:evaluate-canary": "node scripts/evaluate-canary.mjs",
+    "ci:promote-canary": "node scripts/promote-canary.mjs",
+    "ci:rollback-staging": "node scripts/rollback-staging.mjs",
+    "ci:observability-drills": "node scripts/run-observability-drills.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

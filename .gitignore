@@ -1,0 +1,5 @@
+node_modules/
+.ci/artifacts/
+.ci/deploy/
+.ci/keys/
+artifacts/
